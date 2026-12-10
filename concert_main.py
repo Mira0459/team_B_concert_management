@@ -391,37 +391,40 @@ def view_lineup(performer_list):
         print("NO PERFORMERS IN THE LINEUP.")
         time.sleep(1.5)
         return
-    
+
     for i, p in enumerate(performer_list, 1):
         print(f"\n{i}. ARTIST: {p['name']}")
         print(f"   SONGS : {p['songs']}")
-        print(f"   FEE   : ${p['fee']}")
+        print(f"   FEE   : {p['fee']}")
         print(f"   TIME  : {p['time']}")
         print("-" * 40)
-        time.sleep(2)
+
+    time.sleep(2)
+
 
 def add_performer(performer_list):
     print("\n--- ADD NEW PERFORMER ---")
     name = input("ENTER ARTIST NAME: ").upper()
-    songs = input ("ENTER SONG LIST(separated by commas): ")
-    fee = input("ENTER CATCH/FEE (e.g., $5000): ")
+    songs = input("ENTER SONG LIST (separated by commas): ")
+    fee = input("ENTER CATCH/FEE (e.g., $5,000): ")
     perf_time = input("ENTER PERFORMANCE TIME (e.g., 20:00 - 20:55): ")
-    
+
     new_artist = {
         "name": name,
         "songs": songs,
         "fee": fee,
-        "time": perf_time
+        "time": perf_time,
     }
     performer_list.append(new_artist)
     print(f"SUCCESSFULLY ADDED {name} TO THE LINEUP.")
     time.sleep(1.5)
-    
+
+
 def select_performer_index(performer_list, prompt_text):
     for i, p in enumerate(performer_list, 1):
-        print(f"{i}. {p['name']}")
-        
-    try: 
+        print(f"{i}. {p['name']} ({p['time']})")
+
+    try:
         idx = int(input(prompt_text)) - 1
         if 0 <= idx < len(performer_list):
             return idx
@@ -429,6 +432,7 @@ def select_performer_index(performer_list, prompt_text):
     except ValueError:
         print("PLEASE ENTER A VALID NUMBER.")
     return None
+
 
 def remove_performer(performer_list):
     print("\n--- REMOVE PERFORMER ---")
@@ -474,7 +478,53 @@ def edit_performer(performer_list):
 
         print("PERFORMER INFORMATION UPDATED SUCCESSFULLY!")
     time.sleep(1.5)
-            
+
+
+def calculate_total_fee(performer_list):
+    print("\n--- TOTAL LINEUP FEE ---")
+    if not performer_list:
+        print("NO PERFORMERS IN THE LINEUP. TOTAL FEE: $0")
+        time.sleep(1.5)
+        return
+
+    total = 0.0
+    for p in performer_list:
+        cleaned = str(p["fee"]).replace("$", "").replace(",", "").strip()
+        try:
+            total += float(cleaned)
+        except ValueError:
+            print(f"SKIPPING INVALID FEE FOR {p['name']}: {p['fee']}")
+
+    if total.is_integer():
+        print(f"TOTAL FEE FOR {len(performer_list)} PERFORMERS: ${int(total):,}")
+    else:
+        print(f"TOTAL FEE FOR {len(performer_list)} PERFORMERS: ${total:,.2f}")
+    time.sleep(2)
+
+
+def parse_start_time(time_str):
+    try:
+        start_part = str(time_str).split("-")[0].strip().replace(".", ":")
+        parts = start_part.split(":")
+        hour = int(parts[0])
+        minute = int(parts[1]) if len(parts) > 1 else 0
+        return (0, hour * 60 + minute)
+    except (ValueError, IndexError):
+        return (1, float("inf"))
+
+
+def sort_lineup_by_time(performer_list):
+    print("\n--- SORT LINEUP BY TIME ---")
+    if not performer_list:
+        print("NO PERFORMERS IN THE LINEUP TO SORT.")
+        time.sleep(1.5)
+        return
+
+    performer_list.sort(key=lambda p: parse_start_time(p.get("time", "")))
+    print("LINEUP SORTED BY PERFORMANCE TIME SUCCESSFULLY!")
+    view_lineup(performer_list)
+
+
 def performer_management():
     while True:
         print("""
@@ -483,11 +533,13 @@ def performer_management():
         2 - ADD NEW PERFORMER
         3 - REMOVE PERFORMER
         4 - EDIT PERFORMER INFORMATION
-        5 - LOGOUT / RETURN TO MAIN MENU
+        5 - CALCULATE TOTAL FEE
+        6 - SORT LINEUP BY TIME
+        7 - LOGOUT / RETURN TO MAIN MENU
         ==========================================
         """)
 
-        staff_choice = input("SELECT STAFF OPTION: ")
+        staff_choice = input("SELECT STAFF OPTION: ").strip()
         if staff_choice == "1":
             view_lineup(performers)
         elif staff_choice == "2":
@@ -497,11 +549,15 @@ def performer_management():
         elif staff_choice == "4":
             edit_performer(performers)
         elif staff_choice == "5":
+            calculate_total_fee(performers)
+        elif staff_choice == "6":
+            sort_lineup_by_time(performers)
+        elif staff_choice == "7":
             print("LOGGING OUT FROM PERFORMER MANAGEMENT...")
             time.sleep(1)
             break
         else:
-            print("INVALID OPTION! PLEASE CHOOSE FROM 1 TO 5.")
+            print("INVALID OPTION! PLEASE CHOOSE FROM 1 TO 7.")
 
     
 def staff():
@@ -530,7 +586,6 @@ def staff():
             break
         
 
-                    
 def main():
     while True:
         main_menu()
