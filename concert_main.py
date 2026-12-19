@@ -92,6 +92,11 @@ def view_stage_info(stage_list):
             print(f"{key}: {value}")
         print("---------------------------------")
 
+    if not stage_list:
+        print("\n Sorry! No stage information available.\n")
+        print("---------------------------------\n")
+        return
+        
 def input_update_stage():
     print("========== UPDATE STAGE ==========")
     print()
@@ -108,7 +113,7 @@ def update_stage (stage_list):
         if choice == "1":
             print("----- ENTER STAGE INFORMATION -----")
             name_add = input("Stage Name: ").strip()
-            capacity_add = input("Capacity: ").strip()
+            capacity_add = int(input("Capacity: ").strip())
             location_add = input("Location: ").strip()
             add_stage(stage_list, name_add, capacity_add, location_add)
             print("----- Add stage successfully ! ------")
@@ -126,12 +131,43 @@ def update_stage (stage_list):
         
 def add_stage(stage_list, name, capacity, location):
     new_stage = {"Stage Name": name, "Capacity": capacity, "Location": location}
+        
+    for stage in stage_list:
+            
+            if stage["Stage Name"] == name:
+                raise ValueError("Stage already exist !")
+            
+    if not isinstance(name, str):
+        raise TypeError("Invalid stage name!")
+
+    elif not isinstance(capacity, int):
+        raise TypeError("Capacity must be a number!")
+
+    elif capacity <= 0:
+        raise ValueError("Invalid stage capacity!")
+
+    elif not isinstance(location, str):
+        raise TypeError("Invalid stage location!")
+    elif name.strip() == "" or capacity == "" or location.strip() == "":
+        print("\nPlease fill out all important information!\n")
+        return
+
     stage_list.append(new_stage)
     
+    return stage_list
+
 def remove_stage(stage_list, name):
+    
     for stage in stage_list[:]:
+    # create a shallow copy of the list, from the beginning to the end
         if stage["Stage Name"].lower() == name:
             stage_list.remove(stage)
+    
+    if not stage_list:
+        print("\n---------------------------------\n")
+        print("\n Sorry! No stage information available.\n")
+        print("---------------------------------\n")
+        return
 
 def view_perfom_schedule(performers):
     print("\n------------SCHEDULE-----------\n")
@@ -154,15 +190,13 @@ def stage_management(performers):
                 
             elif choice == "1":
                 view_stage_info(stage_list)
+                
             elif choice == "2":
                 update_stage(stage_list)
             
             elif choice == "3":
                 view_perfom_schedule(performers)
-            
-            #elif choice == "4":
-            
-                
+              
             elif choice == "0":
                 break
             else:
@@ -477,7 +511,7 @@ def save_ticket (ticket_id, name, seat, ticket_type, price):
     
     with open("tickets.txt", "a") as file:
         
-        file.write(f"{ticket_id} | {name} | {seat} | {ticket_type} | {price} | PAID | NOT ATTENDED\n")
+        file.write(f"{ticket_id} | {name} | {seat} | {ticket_type} | ${price} | PAID | NOT ATTENDED\n")
         
 def load_ticket():
     
@@ -1136,7 +1170,7 @@ def store_sales_data(sales):
         for product, info in sales.items():
             file.write(f"{product} | {info['quantity']} | ${info['sale']:.2f}\n")
         
-#------------------------Additional Features------------------------------------------------------------------------------------------------
+#------------------------Additional Features ( THUY )------------------------------------------------------------------------------------------------
 def enter_the_show():
     while True:
         print("""
@@ -1150,10 +1184,7 @@ def enter_the_show():
         print("    |                    |                      |                  |                     |")
         print("    |    1 - SCHEDULE    | 2 - WHO IS           |    3 - VENDOR    |    4 - MAIN MENU    |")
         print("    |                    |     PERFORMING...?   |                  |                     |")
-        print("    |                    |                      |                  |                     |")
-        print("    |                    |                      |                  |                     |")
-        print("    |                    |                      |                  |                     |")
-            
+        
         print()
         
         choice = input("Hi dear ~ What can we help you?: ").upper()
@@ -1169,76 +1200,95 @@ def enter_the_show():
         else:
             print("INVALID OPTION. PLEASE TRY AGAIN.")
             
+def performers_fee(performer_list):
+    total = 0.0
+    for p in performer_list:
+        cleaned = str(p["fee"]).replace("$", "").replace(",", "").strip()
+        try:
+            total += float(cleaned)
+        except ValueError:
+            print(f"SKIPPING INVALID FEE FOR {p['name']}: {p['fee']}")
+    return total
+
 def calculate_total_sales():
 
-    total_vendor_sales = 0
-    total_ticket_sales = 0
+    try:
+        total_vendor_sales = 0
+        total_ticket_sales = 0
 
-    with open("vendor.txt", "r") as file:
-        for line in file:
+        with open("vendor.txt", "r") as file:
+            for line in file:
 
-            data = line.strip().split("|")
-            
-            sale = float(data[-1].strip().replace("$", ""))
+                data = line.strip().split("|")
+                
+                sale = float(data[-1].strip().replace("$", ""))
 
-            total_vendor_sales += sale
-            
-    with open("tickets.txt", "r") as file:
-        for line in file:
-            
-            data = line.strip().split("|")
-            
-            sale = float(data[4].strip().replace("$",""))
-            
-            total_ticket_sales += sale
-            
-    return total_ticket_sales, total_vendor_sales
+                total_vendor_sales += sale
+                
+        with open("tickets.txt", "r") as file:
+            for line in file:
+                
+                data = line.strip().split("|")
+                
+                sale = float(data[4].strip().replace("$",""))
+                
+                total_ticket_sales += sale
+                
+        return total_ticket_sales, total_vendor_sales
+        
+    except FileNotFoundError:
+        raise FileNotFoundError("File not found!")
 
 def count_ticket_sold_attend():
 
-    count_sold = 0
-    count_attended = 0
-
-    with open("tickets.txt", "r") as file:
-        for line in file:
-
-            data = line.strip().split("|")
-
-            if len(data) == 7 and data[5].strip() == "PAID":
-                count_sold += 1
-            if data[-1].strip().upper() == "ATTENDED":
-                count_attended += 1
+    try:
+        count_sold = 0
+        count_attended = 0
+                
+        with open("tickets.txt", "r") as file:
+            
+            for line in file:
     
-    return count_attended, count_sold
+                data = line.strip().split("|")
+    
+                if len(data) == 7 and data[5].strip() == "PAID":
+                    count_sold += 1
+                if data[-1].strip().upper() == "ATTENDED":
+                    count_attended += 1
+            
+        return count_attended, count_sold
+
+    except FileNotFoundError:
+        raise FileNotFoundError("Ticket file not found!")
 
 def dash_board(total_ticket_sales, total_vendor_sales,count_attended, 
                count_sold, performers, stage_list, vendor_list ):
-    fee = calculate_total_fee(performers)
+    
+    fee = performers_fee(performers)
     total_venue = (total_vendor_sales + total_vendor_sales) - fee
 
-    print("=" * 50)
+    print("-" * 40)
 
-    print("\n----------- FINANCIAL OVERVIEW -----------")
+    print("       FINANCIAL OVERVIEW")
     print(f"Ticket Sales       : ${total_ticket_sales:,.2f}")
     print(f"Vendor Sales       : ${total_vendor_sales:,.2f}")
-    print(f"Total Performer Fee: ${fee:,.2f}")
-    print("-" * 50)
+    print(f"Performer Fees     : ${fee:,.2f}")
     print(f"NET REVENUE        : ${total_venue:,.2f}")
 
-    print("\n----------- TICKET OVERVIEW --------------")
+    print("\n       TICKET OVERVIEW")
     print(f"Tickets Sold       : {count_sold}")
     print(f"People Attended    : {count_attended}")
 
-    print("\n----------- CONCERT OVERVIEW -------------")
+    print("\n       CONCERT OVERVIEW")
     print(f"Total Performers   : {len(performers)}")
     print(f"Total Stages       : {len(stage_list)}")
     print(f"Total Vendors      : {len(vendor_list)}")
 
-    print("=" * 50)
+    print("-" * 40)
+        
     return
 
-            
-    
+
 #-------------------------------------------------------------------------------------------------
 def main():
     while True:
