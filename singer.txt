@@ -1,8 +1,0 @@
-Singer: A
-Time: 18:00 -- 19:00
-
-Singer: B
-Time: 19:00 -- 20:00
-
-Singer: C
-Time: 20:00 -- 21:00
