@@ -1,5 +1,6 @@
 import time
 
+
 def main_menu():
     print("""
                                   WELCOME TO
@@ -36,6 +37,7 @@ def check_ticket(allow_attended=False):
     time.sleep(2)
 
     tickets = load_ticket ()
+    
     
     for t in tickets:
         if t[0].strip().upper() == ticket and t[2].strip().upper() == seat and t[5].strip().upper() == "PAID":
@@ -161,7 +163,7 @@ FUN - Festival Explorer
         ]
 
         if seat in seat_sold:
-            remaining = [ s for s in available_seats if s not in sold_seat]
+            remaining = [s for s in available_seats if s not in seat_sold]
             print("\n==============================================================")
             print("\n                     SEAT UNAVAILABLE\n")
             print("==============================================================\n")
@@ -314,6 +316,7 @@ def load_ticket():
                     tickets.append(data)
     except FileNotFoundError:
         pass
+
     return tickets
 
 def update_attended(ticket_id, seat, new_status="ATTENDED"):
