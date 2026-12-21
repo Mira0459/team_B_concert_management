@@ -543,24 +543,6 @@ def update_attended(ticket_id, seat, new_status="ATTENDED"):
     if updated:
         update_ticket_file(tickets)
         
-def display_seats():
-    
-    available_seats = [
-                    "A1", "A2", "A3", "A4", "A5",
-                    "B1", "B2", "B3", "B4", "B5",
-                    "C1", "C2", "C3", "C4", "C5"
-                ]
-    
-    tickets = load_ticket()
-    
-    sold_seat = []
-    
-    for t in tickets:
-        if t[5].strip().upper() == "PAID":
-            sold_seat.append(t[2].strip().upper())
-            
-    print("                     SEAT AVAILABILITY                     ")
-    print("\n--------------------------------------------------------------\n")
     
 def update_ticket_file(tickets):
     with open("tickets.txt", "w") as file:
@@ -967,7 +949,7 @@ def check_quantity(product, product_name,cart):
     while True:
         try:
             amount = int(input("How many would you like to buy: "))
-            if amount <= 0:
+            if amount < 0:
                 print("Invalid amount!")
             elif amount > product["Quantity"]:
                 print("Sorry, we don't have enough stock...")
