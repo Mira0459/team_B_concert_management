@@ -949,7 +949,7 @@ def check_quantity(product, product_name,cart):
     while True:
         try:
             amount = int(input("How many would you like to buy: "))
-            if amount < 0:
+            if amount <= 0:
                 print("Invalid amount!")
             elif amount > product["Quantity"]:
                 print("Sorry, we don't have enough stock...")
