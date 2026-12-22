@@ -47,3 +47,58 @@ def test_add_duplicate_stage():
         add_stage(stage_list, "Main Stage", 300, "Indoor")
 
 # ==== VENDOR ========================================================================
+from main_backup import checkout, check_quantity
+
+
+# VEN01 - Normal: Successful checkout
+def test_checkout_success(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+
+    cart = {"Pizza": {"Price": 5, "Quantity": 2}}
+    sales = {}
+
+    inputs = iter(["Y", "1"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    checkout(cart, sales)
+
+    assert cart == {}
+    assert sales["Pizza"]["quantity"] == 2
+    assert sales["Pizza"]["sale"] == 10
+
+
+# VEN02 - Boundary: Reject zero quantity
+def test_check_quantity_zero(monkeypatch, capsys):
+    product = {"Price": 5, "Quantity": 10}
+    cart = {}
+
+    inputs = iter(["0", "2"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    check_quantity(product, "Pizza", cart)
+
+    captured = capsys.readouterr()
+
+    # Check error message
+    assert "Invalid amount!" in captured.out
+
+    # Check successful message
+    assert "Product added to cart!" in captured.out
+
+    # Check stock and cart
+    assert product["Quantity"] == 8
+    assert cart["Pizza"]["Quantity"] == 2
+
+
+# VEN03 - Erroneous: Handle non-numeric quantity
+def test_check_quantity_invalid_input(monkeypatch):
+    product = {"Price": 5, "Quantity": 10}
+    cart = {}
+
+    inputs = iter(["abc", "2"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    check_quantity(product, "Pizza", cart)
+
+    assert product["Quantity"] == 8
+    assert cart["Pizza"]["Quantity"] == 2
