@@ -7,6 +7,91 @@ from main_backup import save_ticket, load_ticket, update_attended
 
     
 # ==== PERFORMER =====================================================================
+from main_backup import (
+    add_performer,
+    calculate_total_fee,
+    select_performer_index
+)
+
+
+# PER01 - Normal: Add a new performer
+def test_add_performer(monkeypatch):
+    performer_list = []
+
+    inputs = iter([
+        "SOOBIN",
+        "Dancing in the Dark",
+        "$5000",
+        "20:00 - 20:55"
+    ])
+
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    add_performer(performer_list)
+
+    assert len(performer_list) == 1
+    assert performer_list[0]["name"] == "SOOBIN"
+    assert performer_list[0]["fee"] == "$5000"
+
+
+# PER02 - Boundary: Calculate fee for empty lineup
+def test_calculate_empty_fee():
+    result = calculate_total_fee([])
+
+    assert result == None
+
+
+# PER03 - Erroneous: Reject non-numeric performer index
+def test_select_invalid_performer_index(monkeypatch):
+    performer_list = [
+        {"name": "SOOBIN", "time": "20:00 - 20:55"}
+    ]
+
+    monkeypatch.setattr("builtins.input", lambda _: "abc")
+
+    result = select_performer_index(
+        performer_list,
+        "Select performer: "
+    )
+
+    assert result is None
+
+# ==== STAGE =========================================================================
+from main_backup import add_stage, view_stage_info
+
+
+# STG01 - Normal: Add a new stage
+def test_add_stage():
+    stage_list = []
+
+    add_stage(stage_list, "Main Stage", 500, "Outdoor")
+
+    assert len(stage_list) == 1
+    assert stage_list[0]["Stage Name"] == "Main Stage"
+    assert stage_list[0]["Capacity"] == 500
+
+
+# STG02 - Boundary: Display an empty stage list
+def test_view_empty_stage(capsys):
+    stage_list = []
+
+    view_stage_info(stage_list)
+
+    captured = capsys.readouterr()
+
+    assert "No stage information available" in captured.out
+
+
+# STG03 - Erroneous: Reject duplicate stage name
+def test_add_duplicate_stage():
+    stage_list = [
+        {"Stage Name": "Main Stage",
+         "Capacity": 500,
+         "Location": "Outdoor"}
+    ]
+
+    with pytest.raises(ValueError):
+        add_stage(stage_list, "Main Stage", 300, "Indoor")
 
 
 # ==== STAGE =========================================================================

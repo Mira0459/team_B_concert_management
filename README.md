@@ -96,4 +96,4 @@ concert-management-system/
 
 ---
 
-**Developed by Team A | Van Lang University & Egde Hill University | 2026–2027**
+**Developed by Team B | Van Lang University & Egde Hill University | 2026–2027**
