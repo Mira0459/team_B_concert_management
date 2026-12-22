@@ -3,7 +3,38 @@ from main_backup import save_ticket, load_ticket, update_attended
 
 
 # ==== TICKET =======================================================================
+# TIC01 - Normal: Save and retrieve a ticket
+def test_save_and_load_ticket(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
 
+    save_ticket("CIS1702A1", "TON", "A1", "VIP", 99)
+
+    tickets = load_ticket()
+
+    assert len(tickets) == 1
+    assert tickets[0][0] == "CIS1702A1"
+    assert tickets[0][2] == "A1"
+    assert tickets[0][5] == "PAID"
+
+
+# TIC02 - Boundary: Load an empty/missing ticket file
+def test_load_empty_ticket_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    assert load_ticket() == []
+
+
+# TIC03 - Erroneous: Update a ticket with an invalid ID
+def test_update_invalid_ticket(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    save_ticket("CIS1702A1", "TON", "A1", "VIP", 99)
+
+    update_attended("INVALID", "A1")
+
+    tickets = load_ticket()
+
+    assert tickets[0][6] == "NOT ATTENDED"
 
     
 # ==== PERFORMER =====================================================================
