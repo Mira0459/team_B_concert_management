@@ -108,26 +108,36 @@ def input_update_stage():
     return input("Select your option: ").strip().upper()
 
 def update_stage (stage_list):
-    choice = input_update_stage()
     while True:
+        choice = input_update_stage()
         if choice == "1":
             print("----- ENTER STAGE INFORMATION -----")
             name_add = input("Stage Name: ").strip()
-            capacity_add = int(input("Capacity: ").strip())
             location_add = input("Location: ").strip()
-            add_stage(stage_list, name_add, capacity_add, location_add)
-            print("----- Add stage successfully ! ------")
+            try:
+                capacity_add = int(input("Capacity: ").strip())
+                added = add_stage(stage_list, name_add, capacity_add, location_add)
+                if added is not None:
+                    print("----- Add stage successfully ! ------")
+            except (ValueError, TypeError) as exc:
+                print(f"Failed to add stage: {exc}")
             break
         elif choice == "2":
             view_stage_info(stage_list)
             print("----- ENTER STAGE NAME TO REMOVE -----")
             name_rm = input("Name to remove: ").strip().lower()
+            before = len(stage_list)
             remove_stage(stage_list, name_rm)
-            print("----- Remove stage successfully ! ------")
+            if len(stage_list) < before:
+                print("----- Remove stage successfully ! ------")
+            else:
+                print("----- Stage not found ! ------")
             view_stage_info(stage_list)
             break
         elif choice == "0":
             break
+        else:
+            print("Invalid option. Please try again.")
         
 def add_stage(stage_list, name, capacity, location):
     new_stage = {"Stage Name": name, "Capacity": capacity, "Location": location}
@@ -160,7 +170,7 @@ def remove_stage(stage_list, name):
     
     for stage in stage_list[:]:
     # create a shallow copy of the list, from the beginning to the end
-        if stage["Stage Name"].lower() == name:
+        if stage["Stage Name"].strip().lower() == str(name).strip().lower():
             stage_list.remove(stage)
     
     if not stage_list:
@@ -181,7 +191,7 @@ def stage_management(performers):
             choice = start()
             
             # Delay 1s before execute function
-            if choice in {"T", "1", "2", "3"}:
+            if choice in {"T", "1", "2", "3", "4"}:
                 time.sleep(1)
             
             if choice == "T":
@@ -197,6 +207,13 @@ def stage_management(performers):
             elif choice == "3":
                 view_perfom_schedule(performers)
               
+            elif choice == "4":
+                try:
+                    attended, sold = count_ticket_sold_attend()
+                    print(f"\nTickets Sold: {sold} | Attended: {attended}\n")
+                except FileNotFoundError:
+                    print("\nTicket file not found.\n")
+                
             elif choice == "0":
                 break
             else:
@@ -249,16 +266,15 @@ def check_ticket(allow_attended=False):
             print("NAME:", t[1])
             print("SEAT:", t[2])
             print("TICKET TYPE:", t[3])
-            print("PRICE: $", t[4])
+            print("PRICE: ", t[4])
             print("STATUS: VALID")
             print("WELCOME TO YEAR END FESTIVAL 2026!")
             print("=====================================")
             
 
-            if t[6].strip().upper() != "ATTENDED":
-                update_attended(ticket, seat)
-                
             if allow_attended:
+                if t[6].strip().upper() != "ATTENDED":
+                    update_attended(ticket, seat)
                 time.sleep(1)
                 return "VERIFIED"
 
@@ -279,7 +295,6 @@ def check_ticket(allow_attended=False):
 ==============================================================
 """)
 
-
             choice = input("Select an option: ").strip()
 
             if choice == "0":
@@ -289,7 +304,8 @@ def check_ticket(allow_attended=False):
                 return vendor_management()
 
             elif choice == "2":
-                update_attended(ticket, seat)
+                if t[6].strip().upper() != "ATTENDED":
+                    update_attended(ticket, seat)
                 return enter_the_show()
 
             else:
@@ -372,7 +388,7 @@ FUN - Festival Explorer
         ]
 
         if seat in seat_sold:
-            remaining = [ s for s in available_seats if s not in sold_seat]
+            remaining = [ s for s in available_seats if s not in seat_sold]
             print("\n==============================================================")
             print("\n                     SEAT UNAVAILABLE\n")
             print("==============================================================\n")
@@ -388,7 +404,7 @@ FUN - Festival Explorer
                 display_seats()
                 continue
             else:
-                print(print("BOOKING CANCELLED. RETURNING TO MAIN MENU..."))
+                print("BOOKING CANCELLED. RETURNING TO MAIN MENU...")
                 time.sleep(2)
                 return
         break
@@ -472,7 +488,7 @@ FUN - Festival Explorer
                     time.sleep(2)
                     return
                 
-                print("PAYMENT SUCCESFUL!")
+                print("PAYMENT SUCCESSFUL!")
                 time.sleep(2)
 
                 payment_method = "CARD"
@@ -597,6 +613,14 @@ def display_seats():
         
 #----------------------------------  HOANG ------------------------------------------------------------------------------------------------------------
 
+def extract_start_hour(time_str):
+    try:
+        start_part = str(time_str).split("-")[0].strip().replace(".", ":")
+        hour = int(start_part.split(":")[0])
+        return hour if 0 <= hour <= 23 else None
+    except (ValueError, IndexError):
+        return None
+
 def view_lineup(performer_list):
     print("\n--- CURRENT LINEUP DETAILS ---")
     if not performer_list:
@@ -610,16 +634,34 @@ def view_lineup(performer_list):
         print(f"   FEE   : {p['fee']}")
         print(f"   TIME  : {p['time']}")
         print("-" * 40)
-        
+
     print("======= RETURNING TO MENU .... ========")
     time.sleep(1)
-    
+
 def add_performer(performer_list):
     print("\n--- ADD NEW PERFORMER ---")
-    name = input("ENTER ARTIST NAME: ").upper()
-    songs = input("ENTER SONG LIST (separated by commas): ")
-    fee = input("ENTER CATCH/FEE (e.g., $5,000): ")
-    perf_time = input("ENTER PERFORMANCE TIME (e.g., 20:00 - 20:55): ")
+    name = input("ENTER ARTIST NAME: ").strip().upper()
+    if not name:
+        print("ARTIST NAME CANNOT BE EMPTY.")
+        time.sleep(1.5)
+        return
+
+    songs = input("ENTER SONG LIST (separated by commas): ").strip()
+    fee = input("ENTER CATCH/FEE (e.g., $5,000): ").strip()
+
+    cleaned_fee = fee.replace("$", "").replace(",", "").strip()
+    try:
+        fee_value = float(cleaned_fee)
+        if fee_value < 0:
+            print("FEE CANNOT BE NEGATIVE.")
+            time.sleep(1.5)
+            return
+    except ValueError:
+        print("INVALID FEE FORMAT.")
+        time.sleep(1.5)
+        return
+
+    perf_time = input("ENTER PERFORMANCE TIME (e.g., 20:00 - 20:55): ").strip()
 
     new_artist = {
         "name": name,
@@ -627,6 +669,11 @@ def add_performer(performer_list):
         "fee": fee,
         "time": perf_time,
     }
+
+    hour = extract_start_hour(perf_time)
+    if hour is not None:
+        new_artist[hour] = name
+
     performer_list.append(new_artist)
     print(f"SUCCESSFULLY ADDED {name} TO THE LINEUP.")
     time.sleep(1.5)
@@ -667,23 +714,38 @@ def edit_performer(performer_list):
     edit_idx = select_performer_index(performer_list, "ENTER THE NUMBER OF THE ARTIST TO EDIT: ")
     if edit_idx is not None:
         artist = performer_list[edit_idx]
+        old_hour = extract_start_hour(artist.get("time", ""))
         print(f"EDITING: {artist['name']}")
 
-        new_name = input(f"NEW NAME [{artist['name']}]: ").upper()
+        new_name = input(f"NEW NAME [{artist['name']}]: ").strip().upper()
         if new_name:
             artist["name"] = new_name
 
-        new_songs = input(f"NEW SONGS [{artist['songs']}]: ")
+        new_songs = input(f"NEW SONGS [{artist['songs']}]: ").strip()
         if new_songs:
             artist["songs"] = new_songs
 
-        new_fee = input(f"NEW FEE [{artist['fee']}]: ")
+        new_fee = input(f"NEW FEE [{artist['fee']}]: ").strip()
         if new_fee:
-            artist["fee"] = new_fee
+            cleaned_fee = new_fee.replace("$", "").replace(",", "").strip()
+            try:
+                fee_value = float(cleaned_fee)
+                if fee_value < 0:
+                    print("FEE CANNOT BE NEGATIVE. KEEPING OLD FEE.")
+                else:
+                    artist["fee"] = new_fee
+            except ValueError:
+                print("INVALID FEE FORMAT. KEEPING OLD FEE.")
 
-        new_time = input(f"NEW TIME [{artist['time']}]: ")
+        new_time = input(f"NEW TIME [{artist['time']}]: ").strip()
         if new_time:
             artist["time"] = new_time
+
+        new_hour = extract_start_hour(artist.get("time", ""))
+        if old_hour is not None and old_hour != new_hour:
+            artist.pop(old_hour, None)
+        if new_hour is not None:
+            artist[new_hour] = artist["name"]
 
         print("PERFORMER INFORMATION UPDATED SUCCESSFULLY!")
     time.sleep(1.5)
@@ -770,9 +832,12 @@ def staff(performers):
 
     password = input("ENTER STAFF PASSWORD: ")
 
-    if password == "tton-dangcaps1tg":
-        print("\nACCESS GRANTED!")
-        print("WELCOME TO STAFF MANAGEMENT SYSTEM")
+    if password != "tton-dangcaps1tg":
+        print("\nACCESS DENIED!")
+        return False
+
+    print("\nACCESS GRANTED!")
+    print("WELCOME TO STAFF MANAGEMENT SYSTEM")
     while True:
         print("""
                 =============== STAFF ===================
@@ -781,14 +846,16 @@ def staff(performers):
                 0 - RETURN TO MAIN MENU
                 ==========================================
                 """)
-        staff_choice = input("SELECT STAFF OPTION: ")
+        staff_choice = input("SELECT STAFF OPTION: ").strip()
         
         if staff_choice == "1":
             stage_management(performers)
-        if staff_choice == "2":
+        elif staff_choice == "2":
             performer_management()
-        if staff_choice == "0":
-            break
+        elif staff_choice == "0":
+            return True 
+        else:
+            print("\nINVALID OPTION. PLEASE TRY AGAIN.\n")
         
 #-----------------------------  LOC ------------------------------------------------------------------------------------------------------------
 def menu (main_crew, snack_drinks, merch,all_product,cart): # show the menu 
@@ -847,7 +914,7 @@ def snack_drink_menu(snack_drinks, cart): #show the product and information abou
     drinks = snack_drinks["Coffee/tea"]
     while True:
         print(f"""
-            ================ MAIN CREW MENU ================
+            ================ SNACKS & DRINKS MENU ================
     
             1. Chips                - {chips["Price"]}$
             2. Fresh fruit          - {fruit["Price"]}$
@@ -872,6 +939,7 @@ def snack_drink_menu(snack_drinks, cart): #show the product and information abou
             return
         else:
             print("Invalid data! Please try again")
+            continue
             
         check_quantity(data,product_name,cart)
 
@@ -882,7 +950,7 @@ def merchandise(merch, cart):  #show the prouct
    
     while True:
         print(f"""
-                ================ MAIN CREW MENU ================
+                ================ MERCHANDISE MENU ================
         
                 1. Bag      - {bag["Price"]}$
                 2. T-Shirt  - {shirt["Price"]}$
@@ -909,6 +977,7 @@ def merchandise(merch, cart):  #show the prouct
             return
         else:
             print("Invalid data! Please try again")
+            continue
             
         check_quantity(data,product_name,cart)
   
@@ -939,6 +1008,7 @@ def main_crew_menu(main_crew,cart): #show the main
             return
         else:
             print("Invalid data! Please try again")
+            continue
         
         check_quantity(data, product_name, cart) 
   
@@ -946,33 +1016,37 @@ def check_quantity(product, product_name,cart):
     print(f"\nProduct: {product_name}")
     print(f"Price: {product['Price']} $")
     print(f"Available quantity: {product['Quantity']}")
+    if product["Quantity"] <= 0:
+        print("\nSorry, this product is out of stock!")
+        return
+
     while True:
         try:
             amount = int(input("How many would you like to buy: "))
             if amount <= 0:
                 print("Invalid amount!")
-            elif amount > product["Quantity"]:
+                continue
+            if amount > product["Quantity"]:
                 print("Sorry, we don't have enough stock...")
-            else:
-                product["Quantity"] -= amount 
-                name = product_name
-            
-            # Add product to cart or Update quant
-                if name in cart:
-                    cart[name]["Quantity"] += amount
-                else:
-                    cart[name] = {
-                        "Price": product["Price"],
-                        "Quantity": amount
-                    }
+                continue
 
-                print("\nProduct added to cart! Returning to menu...\n")
-                time.sleep(1)
-                break
+            product["Quantity"] -= amount
+            name = product_name
+
+            if name in cart:
+                cart[name]["Quantity"] += amount
+            else:
+                cart[name] = {
+                    "Price": product["Price"],
+                    "Quantity": amount
+                }
+
+            print("\nProduct added to cart! Returning to menu...\n")
+            time.sleep(1)
+            break
         except ValueError:
             print("Please enter a valid number.")
 
-# SALE'S dict to control sales's data
 sales = {}
 def checkout(cart,sales):
 
@@ -1039,7 +1113,7 @@ def checkout(cart,sales):
             sales[name]["sale"] += subtotal
             
         print("-" * 45)
-        print(f"TOTAL PAYMENT: {total} VND")
+        print(f"TOTAL PAYMENT: ${total: .2f}")
         print("=" * 45)
         print("       THANK YOU FOR YOUR PURCHASE!")
         print("=" * 45)
@@ -1113,45 +1187,72 @@ def view_cart(cart, all_product):
         else:
             print("Invalid choice!")
                        
+vendor_stock = food_data()
+
+def load_sales_data(filepath="vendor.txt"):
+    loaded = {}
+    try:
+        with open(filepath, "r", encoding="utf-8") as file:
+            for line in file:
+                if not line.strip():
+                    continue
+                parts = [p.strip() for p in line.strip().split("|")]
+                if len(parts) >= 3:
+                    name = parts[0]
+                    qty = int(parts[1])
+                    sale = float(parts[2].replace("$", "").replace(",", ""))
+                    loaded[name] = {"quantity": qty, "sale": sale}
+    except FileNotFoundError:
+        pass
+    return loaded
+
+
+def store_sales_data(sales, filepath="vendor.txt"):
+    merged = load_sales_data(filepath)
+    for product, info in sales.items():
+        if product not in merged:
+            merged[product] = {"quantity": 0, "sale": 0.0}
+        merged[product]["quantity"] += int(info["quantity"])
+        merged[product]["sale"] += float(info["sale"])
+
+    with open(filepath, "w", encoding="utf-8") as file:
+        for product, info in merged.items():
+            file.write(f"{product} | {info['quantity']} | ${info['sale']:.2f}\n")
+
+    sales.clear()
+    sales.update(merged)
+
+
 def vendor_management():
-    
-    all_product = food_data()
+    all_product = vendor_stock
     main_crew, snack_drinks, merch = all_product
-    
-    cart ={}
+
+    cart = {}
     while True:
-        print( """
+        print("""
                 ==================== WELCOME TO VENDOR ======================
                 -------------------------------------------------------------
                 | 1. MENU | 2. Your Cart | 3. Enter the show | 0. MAIN MENU |
                 -------------------------------------------------------------
                 =============================================================
                   """)
-        
-        choice = input("Select your choice: ")
-        
+
+        choice = input("Select your choice: ").strip()
+
         if choice == "1":
-            menu(main_crew, snack_drinks, merch,all_product,cart)
+            menu(main_crew, snack_drinks, merch, all_product, cart)
         elif choice == "2":
             view_cart(cart, all_product)
-            
         elif choice == "3":
             if len(cart) > 0:
                 print("Please complete payment before leaving.... Thank you !")
             else:
                 signal = check_ticket(allow_attended=True)
-
                 if signal == "VERIFIED":
                     return enter_the_show()
-
         elif choice == "0":
             return "MAIN"
-            
-def store_sales_data(sales):
-    with open("vendor.txt", "w") as file:
-        for product, info in sales.items():
-            file.write(f"{product} | {info['quantity']} | ${info['sale']:.2f}\n")
-        
+                    
 #------------------------Additional Features ( THUY )------------------------------------------------------------------------------------------------
 def enter_the_show():
     while True:
@@ -1193,61 +1294,68 @@ def performers_fee(performer_list):
     return total
 
 def calculate_total_sales():
-
     try:
-        total_vendor_sales = 0
-        total_ticket_sales = 0
+        total_vendor_sales = 0.0
+        total_ticket_sales = 0.0
 
-        with open("vendor.txt", "r") as file:
+        with open("vendor.txt", "r", encoding="utf-8") as file:
             for line in file:
+                if not line.strip():
+                    continue
+                data = [item.strip() for item in line.strip().split("|")]
+                if len(data) < 3:
+                    continue
+                try:
+                    sale = float(data[-1].replace("$", "").replace(",", ""))
+                    total_vendor_sales += sale
+                except ValueError:
+                    continue
 
-                data = line.strip().split("|")
-                
-                sale = float(data[-1].strip().replace("$", ""))
-
-                total_vendor_sales += sale
-                
-        with open("tickets.txt", "r") as file:
+        with open("tickets.txt", "r", encoding="utf-8") as file:
             for line in file:
-                
-                data = line.strip().split("|")
-                
-                sale = float(data[4].strip().replace("$",""))
-                
-                total_ticket_sales += sale
-                
+                if not line.strip():
+                    continue
+                data = [item.strip() for item in line.strip().split("|")]
+                if len(data) < 7 or data[5].upper() != "PAID":
+                    continue
+                try:
+                    sale = float(data[4].replace("$", "").replace(",", ""))
+                    total_ticket_sales += sale
+                except ValueError:
+                    continue
+
         return total_ticket_sales, total_vendor_sales
-        
+
     except FileNotFoundError:
         raise FileNotFoundError("File not found!")
 
 def count_ticket_sold_attend():
-
     try:
         count_sold = 0
         count_attended = 0
-                
-        with open("tickets.txt", "r") as file:
-            
+
+        with open("tickets.txt", "r", encoding="utf-8") as file:
             for line in file:
-    
-                data = line.strip().split("|")
-    
-                if len(data) == 7 and data[5].strip() == "PAID":
+                if not line.strip():
+                    continue
+                data = [item.strip() for item in line.strip().split("|")]
+
+                if len(data) == 7 and data[5].upper() == "PAID":
                     count_sold += 1
-                if data[-1].strip().upper() == "ATTENDED":
+                if len(data) == 7 and data[-1].upper() == "ATTENDED":
                     count_attended += 1
-            
+
         return count_attended, count_sold
 
     except FileNotFoundError:
         raise FileNotFoundError("Ticket file not found!")
 
+
 def dash_board(total_ticket_sales, total_vendor_sales,count_attended, 
                count_sold, performers, stage_list, vendor_list ):
     
     fee = performers_fee(performers)
-    total_venue = (total_vendor_sales + total_vendor_sales) - fee
+    total_venue = (total_ticket_sales + total_vendor_sales) - fee
 
     print("-" * 40)
 
@@ -1297,8 +1405,15 @@ def main():
                 enter_the_show()
             
         elif choice == "0":
-            total_ticket_sales, total_vendor_sales = calculate_total_sales()
-            count_attended, count_sold = count_ticket_sold_attend()
+            try:
+                total_ticket_sales, total_vendor_sales = calculate_total_sales()
+            except FileNotFoundError:
+                total_ticket_sales, total_vendor_sales = 0.0, 0.0
+
+            try:
+                count_attended, count_sold = count_ticket_sold_attend()
+            except FileNotFoundError:
+                count_attended, count_sold = 0, 0
             
             dash_board(total_ticket_sales,
                        total_vendor_sales,
