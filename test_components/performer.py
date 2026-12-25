@@ -1,5 +1,14 @@
 import time
 
+def extract_start_hour(time_str):
+    """Extract starting hour (0-23) from a time range string, or None if invalid."""
+    try:
+        start_part = str(time_str).split("-")[0].strip().replace(".", ":")
+        hour = int(start_part.split(":")[0])
+        return hour if 0 <= hour <= 23 else None
+    except (ValueError, IndexError):
+        return None
+
 def parse_start_time(time_str):
     try:
         start_part = str(time_str).split("-")[0].strip().replace(".", ":")
@@ -69,6 +78,10 @@ def add_performer(performer_list):
         "fee": fee,
         "time": perf_time,
     }
+    hour = extract_start_hour(perf_time)
+    if hour is not None:
+        new_artist[hour] = name
+
     performer_list.append(new_artist)
     print(f"SUCCESSFULLY ADDED {name} TO THE LINEUP.")
     time.sleep(1.5)
@@ -121,6 +134,7 @@ def edit_performer(performer_list):
     )
     if edit_idx is not None:
         artist = performer_list[edit_idx]
+        old_hour = extract_start_hour(artist.get("time", ""))
         print(f"EDITING: {artist['name']}")
 
         new_name = input(f"NEW NAME [{artist['name']}]: ").strip().upper()
@@ -142,6 +156,12 @@ def edit_performer(performer_list):
         new_time = input(f"NEW TIME [{artist['time']}]: ").strip()
         if new_time:
             artist["time"] = new_time
+
+        new_hour = extract_start_hour(artist.get("time", ""))
+        if old_hour is not None and old_hour != new_hour:
+            artist.pop(old_hour, None)
+        if new_hour is not None:
+            artist[new_hour] = artist["name"]
 
         print("PERFORMER INFORMATION UPDATED SUCCESSFULLY!")
         time.sleep(1.5)

@@ -96,3 +96,27 @@ def test_per12_add_performer_empty_name_erroneous(monkeypatch):
     added = performer.add_performer(lineup)
     assert added is False
     assert len(lineup) == 0
+
+def test_per13_extract_start_hour():
+    assert performer.extract_start_hour("20:00 - 20:55") == 20
+    assert performer.extract_start_hour("19.30 - 20.15") == 19
+    assert performer.extract_start_hour("invalid") is None
+
+
+def test_per14_edit_performer_updates_hour_key(monkeypatch):
+    lineup = [
+        {
+            "name": "SOOBIN",
+            "songs": "S1",
+            "fee": "$10,000",
+            "time": "20:00 - 20:55",
+            20: "SOOBIN",
+        }
+    ]
+    inputs = iter(["1", "SOOBIN NEW", "", "", "22:00 - 22:55"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    updated = performer.edit_performer(lineup)
+    assert updated is True
+    assert 20 not in lineup[0]
+    assert lineup[0][22] == "SOOBIN NEW"
