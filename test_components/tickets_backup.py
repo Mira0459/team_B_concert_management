@@ -1,6 +1,5 @@
 import time
 
-
 def main_menu():
     print("""
                                   WELCOME TO
@@ -38,7 +37,6 @@ def check_ticket(allow_attended=False):
 
     tickets = load_ticket ()
     
-    
     for t in tickets:
         if t[0].strip().upper() == ticket and t[2].strip().upper() == seat and t[5].strip().upper() == "PAID":
             
@@ -47,16 +45,15 @@ def check_ticket(allow_attended=False):
             print("NAME:", t[1])
             print("SEAT:", t[2])
             print("TICKET TYPE:", t[3])
-            print("PRICE: $", t[4])
+            print("PRICE: ", t[4])
             print("STATUS: VALID")
             print("WELCOME TO YEAR END FESTIVAL 2026!")
             print("=====================================")
             
 
-            if t[6].strip().upper() != "ATTENDED":
-                update_attended(ticket, seat)
-                
             if allow_attended:
+                if t[6].strip().upper() != "ATTENDED":
+                    update_attended(ticket, seat)
                 time.sleep(1)
                 return "VERIFIED"
 
@@ -76,7 +73,6 @@ def check_ticket(allow_attended=False):
 
 ==============================================================
 """)
-
 
             choice = input("Select an option: ").strip()
 
@@ -163,7 +159,7 @@ FUN - Festival Explorer
         ]
 
         if seat in seat_sold:
-            remaining = [s for s in available_seats if s not in seat_sold]
+            remaining = [ s for s in available_seats if s not in seat_sold]
             print("\n==============================================================")
             print("\n                     SEAT UNAVAILABLE\n")
             print("==============================================================\n")
@@ -179,7 +175,7 @@ FUN - Festival Explorer
                 display_seats()
                 continue
             else:
-                print(print("BOOKING CANCELLED. RETURNING TO MAIN MENU..."))
+                print("BOOKING CANCELLED. RETURNING TO MAIN MENU...")
                 time.sleep(2)
                 return
         break
@@ -263,7 +259,7 @@ FUN - Festival Explorer
                     time.sleep(2)
                     return
                 
-                print("PAYMENT SUCCESFUL!")
+                print("PAYMENT SUCCESSFUL!")
                 time.sleep(2)
 
                 payment_method = "CARD"
@@ -316,7 +312,6 @@ def load_ticket():
                     tickets.append(data)
     except FileNotFoundError:
         pass
-
     return tickets
 
 def update_attended(ticket_id, seat, new_status="ATTENDED"):
@@ -389,16 +384,13 @@ def display_seats():
     
 def main():
     while True:
-        main_menu()
-        choice = input("ENTER NUMBER TO SELECT AN OPTION: ")
-        if choice == "1":
-            check_ticket(allow_attended=False)
-        elif choice == "2":
-            get_ticket()
-        else:
-
-            print("\nINVALID OPTION. PLEASE TRY AGAIN.\n")
-        
-     
+            main_menu()
+            choice = input("ENTER NUMBER TO SELECT AN OPTION: ")
+            if choice == "1":
+                check_ticket(allow_attended=False)
+            elif choice == "2":
+                get_ticket()
+    
+    
 if __name__ == "__main__":
     main()
