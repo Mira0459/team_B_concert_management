@@ -149,11 +149,11 @@ concert-management-system/
 │
 ├── .gitignore
 ├── concert_system.py
-├── password.txt
+├── password.txt ( password for staff )
 ├── README.md
-├── test_integration_baseline.py
-├── tickets.txt
-└── vendor.txt
+├── test_integration_baseline.py 
+├── tickets.txt ( ticket'sdata )
+└── vendor.txt  ( vendor's data)
 ```
 
 
