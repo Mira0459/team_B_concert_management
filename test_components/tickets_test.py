@@ -1,6 +1,6 @@
 import pytest
-import testing.tickets_backup as tickets_backup
-from testing.tickets_backup import main_menu, check_ticket, get_ticket, save_ticket, load_ticket, update_attended, display_seats, update_ticket_file
+import tickets_backup as tickets_backup
+from tickets_backup import main_menu, check_ticket, get_ticket, save_ticket, load_ticket, update_attended, display_seats, update_ticket_file
 
 # Write temporary txt file for testing
 @pytest.fixture
