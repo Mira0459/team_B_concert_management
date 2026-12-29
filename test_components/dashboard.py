@@ -94,7 +94,7 @@ def count_ticket_sold_attend():
 def dash_board(total_ticket_sales, total_vendor_sales,count_attended, 
                count_sold, performers, stage_list, vendor_list ):
     fee = performers_fee(performers)
-    total_venue = (total_vendor_sales + total_vendor_sales) - fee
+    total_venue = (total_ticket_sales + total_vendor_sales) - fee
 
     print("-" * 40)
 

@@ -832,7 +832,7 @@ def staff(performers):
 
     password = input("ENTER STAFF PASSWORD: ")
 
-    if password != "tton-dangcaps1tg":
+    if password != "1234@cis":
         print("\nACCESS DENIED!")
         return False
 
